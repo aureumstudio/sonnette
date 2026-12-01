@@ -1,0 +1,20 @@
+{
+  "name": "sonnette",
+  "version": "1.0.0",
+  "description": "Sonnette en ligne : un bouton, un son aléatoire chez l’admin",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0",
+    "socket.io": "^4.8.4",
+    "web-push": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

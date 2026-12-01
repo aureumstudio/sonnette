@@ -1,0 +1,10 @@
+Dépose ici les sons de la sonnette (mp3, ogg, m4a, wav…), avec des noms libres.
+À chaque appui, l'un d'eux est tiré au hasard : tous passent avant de se répéter,
+et jamais deux fois le même d'affilée. Aucun code à modifier, la liste est relue
+automatiquement.
+
+Le nom du fichier sert de nom affiché : klaxon-voiture.mp3 → « Klaxon voiture ».
+Idéalement : moins de 3 secondes et moins de 200 Ko par fichier.
+
+Uniquement des sons libres de droits (Pixabay Sounds, Freesound CC0, Mixkit…)
+ou créés soi-même. Dossier vide → le ding-dong synthétisé est joué.

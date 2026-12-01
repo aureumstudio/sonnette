@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Sonnette</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sonnette">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #fff; color: #111; min-height: 100vh;
+    display: flex; justify-content: center; padding: 40px 20px;
+    transition: background .15s ease;
+  }
+  body.flash { background: #f1f1f1; }
+  .wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 20px; }
+  h1 { font-size: 22px; font-weight: 600; }
+  .card { border: 1px solid #e5e5e5; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  label { font-size: 13px; color: #666; }
+  input, select {
+    width: 100%; padding: 11px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; background: #fff;
+  }
+  button {
+    padding: 12px; border: none; border-radius: 8px; background: #111; color: #fff;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  button.secondary { background: #fff; color: #111; border: 1px solid #ddd; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  #err { color: #c22; font-size: 14px; min-height: 18px; }
+  .big { font-size: 40px; font-weight: 700; }
+  .muted { color: #888; font-size: 13px; }
+  ul { list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
+  li { font-size: 14px; display: flex; justify-content: space-between; border-bottom: 1px solid #f0f0f0; padding: 6px 0; }
+  li span:last-child { color: #999; }
+  .hidden { display: none !important; }
+  li em { font-style: normal; color: #999; margin-left: 6px; }
+  details summary { font-size: 13px; color: #666; cursor: pointer; padding: 4px 0; }
+  #soundList { margin-top: 8px; }
+  #soundList li { align-items: center; padding: 2px 0; }
+  #soundList button { padding: 6px 12px; font-size: 13px; font-weight: 500; background: #fff; color: #111; border: 1px solid #ddd; }
+  #soundList li.playing span:first-child { font-weight: 600; }
+  #enable { background: #2a2; }
+  /* alerte plein écran */
+  .alert{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:0;pointer-events:none;transition:opacity .25s;cursor:pointer}
+  .alert.on{opacity:1;pointer-events:auto}
+  .alert .orb{position:relative;width:150px;height:150px}
+  .alert .orb i{position:absolute;inset:0;border-radius:50%;background:#fffc00;border:5px solid #ededed;box-shadow:0 10px 0 #d9d9d9}
+  .alert .orb b{position:absolute;inset:0;border-radius:50%;border:3px solid #f0e400;animation:wave 1.6s ease-out infinite}
+  .alert .orb b:nth-child(2){animation-delay:.53s}.alert .orb b:nth-child(3){animation-delay:1.06s}
+  .alert.on .orb i{animation:shake .5s ease-in-out 2}
+  @keyframes wave{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.3);opacity:0}}
+  @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) scale(1.04)}75%{transform:rotate(6deg) scale(1.04)}}
+  .alert h3{font-size:34px;font-weight:700;letter-spacing:-.02em;margin-top:28px}
+  .alert p{font-size:16px;color:#777}
+  .alert .times{display:inline-block;background:#fffc00;color:#111;border-radius:999px;padding:2px 10px;font-weight:700;font-size:14px;margin-left:6px;vertical-align:3px}
+  .alert .times[hidden]{display:none}
+  .alert small{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:13px;color:#aaa}
+  @media(prefers-reduced-motion:reduce){.alert .orb b,.alert.on .orb i{animation:none}}
+</style>
+</head>
+<body>
+<div class="alert" id="alert" role="alert">
+  <div class="orb"><b></b><b></b><b></b><i></i></div>
+  <h3>Ça sonne<span class="times" id="aTimes" hidden></span></h3>
+  <p id="aSub"></p>
+  <small>Toucher pour fermer</small>
+</div>
+<div class="wrap">
+  <h1>Espace admin</h1>
+
+  <!-- Connexion -->
+  <div class="card" id="loginCard">
+    <label for="pwd">Mot de passe</label>
+    <input id="pwd" type="password" autocomplete="current-password">
+    <button id="loginBtn">Se connecter</button>
+    <p id="err"></p>
+  </div>
+
+  <!-- Panneau -->
+  <div id="panel" class="hidden" style="display:flex;flex-direction:column;gap:20px">
+    <button id="enable">🔔 Activer le son (obligatoire une fois)</button>
+
+    <div class="card">
+      <span class="muted">Sonneries reçues</span>
+      <span class="big" id="count">0</span>
+      <span class="muted" id="conn">Connecté</span>
+    </div>
+
+    <div class="card">
+      <span class="muted">Notifications push (même onglet fermé)</span>
+      <span id="pushState" style="font-size:14px">Vérification…</span>
+      <p id="iosHint" class="muted hidden">Sur iPhone : appuie sur <b>Partager → Sur l'écran d'accueil</b>, puis ouvre la Sonnette depuis l'icône pour activer les notifications.</p>
+      <div class="row">
+        <button id="pushOn">Activer</button>
+        <button class="secondary hidden" id="pushTest">Tester</button>
+        <button class="secondary hidden" id="pushOff">Désactiver</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="sound">Son</label>
+      <select id="sound">
+        <option value="random">Mode aléatoire</option>
+        <optgroup label="Son fixe" id="fixedGroup"></optgroup>
+      </select>
+      <span class="muted" id="soundInfo">Chargement de la liste des sons…</span>
+      <label for="vol">Volume</label>
+      <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8">
+      <div class="row">
+        <button class="secondary" id="test">Écouter un son au hasard</button>
+        <button class="secondary" id="logout">Déconnexion</button>
+      </div>
+      <details id="listBox" class="hidden">
+        <summary>Pré-écouter les sons (<span id="soundCount">0</span>)</summary>
+        <ul id="soundList"></ul>
+      </details>
+    </div>
+
+    <div class="card">
+      <span class="muted">Historique</span>
+      <ul id="log"></ul>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+
+  // ---------- Audio ----------
+  // Les sons sont les fichiers de public/sounds/ (liste fournie par /sounds.json).
+  // Le serveur tire le son au hasard et l'envoie dans l'événement "ring" :
+  // tous les admins entendent le même. Repli : ding-dong synthétisé.
+  let ctx = null;
+  let soundFiles = [];            // ["klaxon-voiture.mp3", …]
+  const rawCache = new Map();     // fichier → Promise<ArrayBuffer|null>, téléchargé dès l'ouverture
+  const buffers = new Map();      // fichier → AudioBuffer décodé (après « Activer le son »)
+  const soundSel = $("sound"), volInput = $("vol");
+  volInput.value = store.get("sonnette-vol") || "0.8";
+  store.del("sonnette-custom"); // ancien réglage « fichier perso », plus utilisé
+
+  // "klaxon-voiture.mp3" → "Klaxon voiture"
+  function prettySound(file) {
+    const s = String(file || "").replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+  }
+  const soundUrl = (f) => "/sounds/" + encodeURIComponent(f);
+
+  function ensureCtx() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function tone(freq, start, dur, type = "sine", gain = 1) {
+    const c = ensureCtx(), o = c.createOscillator(), g = c.createGain();
+    const v = parseFloat(volInput.value) * gain;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, c.currentTime + start);
+    g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0001), c.currentTime + start + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + start + dur);
+    o.connect(g).connect(c.destination);
+    o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + 0.05);
+  }
+  function dingDong() { tone(880, 0, 0.6); tone(660, 0.35, 0.9); }
+
+  function fetchRaw(f) {
+    if (!rawCache.has(f)) {
+      rawCache.set(f, fetch(soundUrl(f)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+    }
+    return rawCache.get(f);
+  }
+  async function decode(f) {
+    if (buffers.has(f)) return buffers.get(f);
+    const raw = await fetchRaw(f);
+    if (!raw) { rawCache.delete(f); return null; } // on retentera plus tard
+    try {
+      const buf = await ensureCtx().decodeAudioData(raw.slice(0));
+      buffers.set(f, buf);
+      return buf;
+    } catch (e) {
+      console.warn("Son illisible :", f, e);
+      return null;
+    }
+  }
+
+  let current = null; // son en cours, coupé si un autre arrive (pas de superposition)
+  function playBuffer(buf) {
+    const c = ensureCtx(), src = c.createBufferSource(), g = c.createGain();
+    g.gain.value = parseFloat(volInput.value);
+    src.buffer = buf; src.connect(g).connect(c.destination);
+    if (current) try { current.stop(); } catch (e) {}
+    current = src; src.start();
+  }
+
+  // Joue un fichier précis ; absent ou illisible → ding-dong. Renvoie le fichier joué (ou null).
+  async function playFile(f) {
+    if (!f) { dingDong(); return null; }
+    const buf = buffers.get(f) || await decode(f); // déjà décodé = instantané
+    if (!buf) { dingDong(); return null; }
+    playBuffer(buf);
+    return f;
+  }
+  function randomFile() {
+    return soundFiles.length ? soundFiles[Math.floor(Math.random() * soundFiles.length)] : null;
+  }
+  // Son à jouer pour une sonnerie : celui tiré par le serveur, sauf si un son fixe est choisi.
+  function soundForRing(serverSound) {
+    const v = soundSel.value;
+    return v !== "random" && soundFiles.includes(v) ? v : serverSound;
+  }
+
+  function renderSoundList() {
+    const group = $("fixedGroup"), list = $("soundList");
+    group.innerHTML = ""; list.innerHTML = "";
+    soundFiles.forEach((f) => {
+      const o = document.createElement("option");
+      o.value = f; o.textContent = prettySound(f);
+      group.appendChild(o);
+
+      const li = document.createElement("li"), name = document.createElement("span"), btn = document.createElement("button");
+      li.dataset.file = f;
+      name.textContent = prettySound(f);
+      btn.type = "button"; btn.textContent = "▶ Écouter";
+      btn.addEventListener("click", () => playFile(f).then(markPlaying));
+      li.append(name, btn); list.appendChild(li);
+    });
+    const wanted = store.get("sonnette-sound");
+    soundSel.value = wanted && (wanted === "random" || soundFiles.includes(wanted)) ? wanted : "random";
+    $("soundCount").textContent = soundFiles.length;
+    $("listBox").classList.toggle("hidden", !soundFiles.length);
+    updateInfo();
+  }
+  function markPlaying(f) {
+    document.querySelectorAll("#soundList li").forEach((li) => li.classList.toggle("playing", li.dataset.file === f));
+  }
+  function updateInfo() {
+    const n = soundFiles.length, s = n > 1 ? "s" : "";
+    if (!n) return ($("soundInfo").textContent = "Aucun son dans public/sounds/ : le ding-dong sera joué.");
+    const ready = soundFiles.filter((f) => buffers.has(f)).length;
+    $("soundInfo").textContent =
+      ready === n ? `${n} son${s} prêt${s}.`
+      : !ctx ? `${n} son${s} disponible${s} · clique sur « Activer le son ».`
+      : `${ready} / ${n} son${s} chargé${s}…`;
+  }
+
+  async function preloadAll() {
+    await Promise.all(soundFiles.map((f) => decode(f).then(updateInfo)));
+    updateInfo();
+  }
+  async function loadSoundList() {
+    try {
+      const list = await (await fetch("/sounds.json", { cache: "no-store" })).json();
+      if (Array.isArray(list)) soundFiles = list;
+    } catch (e) { /* hors ligne : on garde la liste actuelle */ }
+    renderSoundList();
+    soundFiles.forEach(fetchRaw); // téléchargement en avance ; le décodage attend le clic
+    if (ctx) await preloadAll();
+  }
+  loadSoundList();
+  setInterval(loadSoundList, 60_000); // un son déposé sur le serveur apparaît sans recharger
+
+  soundSel.addEventListener("change", () => {
+    store.set("sonnette-sound", soundSel.value);
+    if (soundSel.value !== "random") playFile(soundSel.value).then(markPlaying);
+  });
+  volInput.addEventListener("input", () => store.set("sonnette-vol", volInput.value));
+  $("enable").addEventListener("click", async () => {
+    ensureCtx();
+    $("enable").classList.add("hidden");
+    updateInfo();
+    await preloadAll();
+    playFile(soundSel.value === "random" ? randomFile() : soundSel.value).then(markPlaying);
+  });
+  $("test").addEventListener("click", () => playFile(randomFile()).then(markPlaying));
+
+  // ---------- Socket ----------
+  const socket = io();
+  let loggedPwd = null;
+
+  function login(pwd) {
+    socket.emit("admin:login", pwd, (res) => {
+      if (res.ok) {
+        loggedPwd = pwd;
+        store.set("sonnette-admin", pwd);
+        $("loginCard").classList.add("hidden");
+        $("panel").classList.remove("hidden");
+        $("count").textContent = res.total;
+        $("err").textContent = "";
+        refreshPush().catch((e) => setPushUI("off", "Erreur : " + e.message));
+      } else {
+        store.del("sonnette-admin");
+        $("err").textContent = "Mot de passe incorrect.";
+      }
+    });
+  }
+  $("loginBtn").addEventListener("click", () => login($("pwd").value));
+  $("pwd").addEventListener("keydown", (e) => { if (e.key === "Enter") login($("pwd").value); });
+  $("logout").addEventListener("click", () => { store.del("sonnette-admin"); location.reload(); });
+
+  const saved = store.get("sonnette-admin");
+  if (saved) login(saved);
+
+  // Reconnexion automatique (ex : perte réseau)
+  socket.on("connect", () => { $("conn").textContent = "Connecté"; if (loggedPwd) login(loggedPwd); });
+  socket.on("disconnect", () => { $("conn").textContent = "Déconnecté — reconnexion…"; });
+
+  // ---------- Notifications push ----------
+  const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let swReg = null;
+
+  function b64ToUint8(b64) {
+    const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+  }
+  function setPushUI(state, text) {
+    $("pushState").textContent = text;
+    $("pushOn").classList.toggle("hidden", state === "on" || state === "unsupported");
+    $("pushTest").classList.toggle("hidden", state !== "on");
+    $("pushOff").classList.toggle("hidden", state !== "on");
+  }
+  async function refreshPush() {
+    if (!pushSupported) {
+      if (isIOS && !isStandalone) { $("iosHint").classList.remove("hidden"); return setPushUI("unsupported", "Ajoute d'abord le site à l'écran d'accueil."); }
+      return setPushUI("unsupported", "Non pris en charge par ce navigateur.");
+    }
+    if (location.protocol !== "https:" && location.hostname !== "localhost")
+      return setPushUI("unsupported", "Le site doit être en HTTPS.");
+    swReg = await navigator.serviceWorker.register("/sw.js");
+    const sub = await swReg.pushManager.getSubscription();
+    if (Notification.permission === "denied") return setPushUI("off", "Bloquées dans les réglages du navigateur.");
+    if (sub) {
+      socket.emit("push:subscribe", sub.toJSON(), () => {}); // resynchronise avec le serveur
+      setPushUI("on", "✓ Activées sur cet appareil");
+    } else setPushUI("off", "Désactivées sur cet appareil");
+  }
+  $("pushOn").addEventListener("click", async () => {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return setPushUI("off", "Permission refusée.");
+      swReg = swReg || await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      const { key } = await (await fetch("/vapid-public-key")).json();
+      const sub = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(key) });
+      socket.emit("push:subscribe", sub.toJSON(), (res) => {
+        if (res && res.ok) setPushUI("on", "✓ Activées sur cet appareil");
+        else setPushUI("off", "Erreur côté serveur.");
+      });
+    } catch (e) {
+      setPushUI("off", "Erreur : " + e.message);
+    }
+  });
+  $("pushOff").addEventListener("click", async () => {
+    const sub = swReg && await swReg.pushManager.getSubscription();
+    if (sub) { socket.emit("push:unsubscribe", sub.endpoint); await sub.unsubscribe(); }
+    setPushUI("off", "Désactivées sur cet appareil");
+  });
+  $("pushTest").addEventListener("click", () => socket.emit("push:test", null, () => {}));
+
+  // ---------- Alerte quand ça sonne ----------
+  let alertTimer = null, blink = null, unseen = 0;
+  const baseTitle = document.title;
+  function closeAlert() { $("alert").classList.remove("on"); }
+  $("alert").addEventListener("click", closeAlert);
+  function stopBlink() { clearInterval(blink); blink = null; unseen = 0; document.title = baseTitle; }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) stopBlink(); });
+  window.addEventListener("focus", stopBlink);
+
+  socket.on("ring", ({ at, name, total, burst, sound }) => {
+    const file = soundForRing(sound);
+    playFile(file);
+    // fichier ajouté depuis l'ouverture de la page : on rafraîchit la liste
+    if (sound && !soundFiles.includes(sound)) loadSoundList();
+    const label = prettySound(file) || "Ding-dong";
+
+    $("count").textContent = total;
+    const heure = new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const li = document.createElement("li");
+    const a = document.createElement("span"), b = document.createElement("span"), em = document.createElement("em");
+    a.textContent = name || "Anonyme";
+    em.textContent = label; a.appendChild(em);
+    b.textContent = new Date(at).toLocaleTimeString("fr-FR");
+    li.append(a, b); $("log").prepend(li);
+
+    // plein écran
+    $("aSub").textContent = [name, label, heure].filter(Boolean).join(" · ");
+    $("aTimes").hidden = !(burst > 1);
+    $("aTimes").textContent = "×" + burst;
+    const al = $("alert"); al.classList.remove("on"); void al.offsetWidth; al.classList.add("on");
+    clearTimeout(alertTimer); alertTimer = setTimeout(closeAlert, 8000);
+
+    // titre d'onglet qui clignote tant qu'on n'a pas regardé
+    if (document.hidden || !document.hasFocus()) {
+      unseen++;
+      if (!blink) { let t = false; blink = setInterval(() => { t = !t; document.title = t ? `(${unseen}) Ça sonne !` : baseTitle; }, 900); }
+    }
+    if ("vibrate" in navigator) navigator.vibrate([120, 60, 120, 60, 320]);
+  });
+</script>
+</body>
+</html>
