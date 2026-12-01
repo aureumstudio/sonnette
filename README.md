@@ -32,3 +32,11 @@ persistant ou `DATA_DIR` pointant vers un volume).
 1. Ouvrir /admin, se connecter.
 2. « Activer le son » (pour l'onglet ouvert) et « Activer » dans Notifications push.
 3. iPhone (iOS 16.4+) : Safari → Partager → « Sur l'écran d'accueil », puis ouvrir depuis l'icône et activer.
+
+## En ligne
+
+- Site : https://sonnette-20pm.onrender.com — admin : https://sonnette-20pm.onrender.com/admin
+- Hébergé sur Render (offre gratuite, Francfort). Variables : `ADMIN_PASSWORD`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`.
+- Le service a été créé depuis l'URL publique du dépôt : **pas de redéploiement automatique**. Après un `git push`, cliquer sur « Manual Deploy → Deploy latest commit » dans Render.
+- `.github/workflows/anti-veille.yml` visite le site toutes les 10 min pour éviter la mise en veille.
+- Disque non persistant : après un redémarrage, ouvrir la page admin réabonne l'appareil au push.

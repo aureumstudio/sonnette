@@ -1,0 +1,13 @@
+# Garde le service Render gratuit éveillé : il s'endort après 15 min sans visite.
+# GitHub lance ce job toutes les 10 min (le délai réel peut varier de quelques minutes).
+name: Anti-veille
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --retry 3 --max-time 90 https://sonnette-20pm.onrender.com/sounds.json
