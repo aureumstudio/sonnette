@@ -1,19 +1,12 @@
 Origine des sons (vérifiée le 01/12/2026)
 ==========================================
 
-Libres de droits — Freesound, licence CC0 (domaine public) :
+Libre de droits — Freesound, licence CC0 (domaine public) :
 - fusil-a-pompe.mp3     « Mossberg 500A - 1 shot and pump » par AnthonyChan0   https://freesound.org/s/159710/
-- rot.mp3               « Burp.wav » par Pingel                                 https://freesound.org/s/12730/
-- oof.mp3               « Oof (original) » par unfa                             https://freesound.org/s/719053/
-- message-recu.mp3      « Message Receive » par Froey_                          https://freesound.org/s/760369/
-- coffre-au-tresor.mp3  « Treasure Chest Reveal » par Qvantor                   https://freesound.org/s/878615/
-- cri-de-rage.mp3       « frustrated-scream_01.wav » par Jackie-makes-noiz      https://freesound.org/s/520454/
 
 Bruits génériques envoyés sur Myinstants (aucune licence indiquée) :
 - pet.mp3               « Fart » par Blackstar               https://www.myinstants.com/fr/instant/fart/
 - sonnerie-college.mp3  « Sonnerie college » par vicenzo64   https://www.myinstants.com/fr/instant/sonnerie-college-27494/  (raccourci à 4 s)
-- sifflet.mp3           « Sifflet… » par ethan0800           https://www.myinstants.com/fr/instant/sifflet-46882/
-- cri-de-fou.mp3        « Cri de fou » (« le mien ») par son auteur   https://www.myinstants.com/fr/instant/cri-de-fou-25878/
 - toc-toc.mp3           « Knock 3D » par wrench4              https://www.myinstants.com/fr/instant/knock-3d-44836/
 - feu-d-artifice.mp3    « Fogo de artificio » par alc_eu      https://www.myinstants.com/fr/instant/fogo-de-artificio-39337/
   → À remplacer par un équivalent CC0 en cas de réclamation.
@@ -24,6 +17,7 @@ Enregistrés par le propriétaire du site ou un proche (confirmé le 01/12/2026)
 
 Écartés (extraits de jeux, d'applis ou de vidéos) : Spas 12 (Fortnite), ROBLOX oof,
 Snapchat message, Fortnite Chest, Fahhh, Michou dans le club funk, rot (capture Xbox).
-Remplacés par les sons CC0 ci-dessus quand un équivalent existait.
+Retirés à la demande du propriétaire : sifflet, rot, oof, message reçu, cri de rage,
+coffre au trésor, cri de fou.
 
 Tous les fichiers ont été convertis en mp3 mono 128 kb/s, avec un volume maximal harmonisé.
