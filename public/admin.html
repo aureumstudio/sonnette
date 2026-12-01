@@ -111,6 +111,8 @@
         <optgroup label="Son fixe" id="fixedGroup"></optgroup>
       </select>
       <span class="muted" id="soundInfo">Chargement de la liste des sons…</span>
+      <span id="audioState" class="hidden" style="font-size:13px;color:#c22">Son en pause : touche l'écran pour le réactiver.</span>
+      <p class="muted hidden" id="iosSoundHint">Sur iPhone, vérifie que le bouton silencieux (sur le côté) est désactivé et monte le volume avec les touches du téléphone.</p>
       <label for="vol">Volume</label>
       <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8">
       <div class="row">
@@ -159,9 +161,49 @@
   const soundUrl = (f) => "/sounds/" + encodeURIComponent(f);
 
   function ensureCtx() {
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume();
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx.onstatechange = updateAudioState;
+    }
+    // iOS peut mettre l'audio en "suspended" ou "interrupted" (écran verrouillé, appel, arrière-plan)
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
     return ctx;
+  }
+
+  // ---- Déblocage audio (surtout iPhone) ----
+  // 1) Safari 17+ : catégorie "playback" → le son passe même avec le bouton silencieux activé.
+  // 2) Versions plus anciennes : lire un court <audio> muet pendant un geste bascule
+  //    la page dans la même catégorie que la musique (sinon Web Audio est muet en mode silencieux).
+  const SILENT_WAV = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+  let silentEl = null;
+  function unlockAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    const c = ensureCtx();
+    try { // tampon vide joué dans le geste : débloque Web Audio sur les anciens Safari
+      const src = c.createBufferSource();
+      src.buffer = c.createBuffer(1, 1, 22050);
+      src.connect(c.destination); src.start(0);
+    } catch (e) {}
+    try {
+      if (!silentEl) { silentEl = new Audio(SILENT_WAV); silentEl.setAttribute("playsinline", ""); }
+      silentEl.play().catch(() => {});
+    } catch (e) {}
+    updateAudioState();
+  }
+  // Chaque toucher de la page relance l'audio s'il a été mis en pause par le système
+  ["pointerdown", "touchend", "keydown"].forEach((ev) =>
+    document.addEventListener(ev, () => { if (ctx && ctx.state !== "running") unlockAudio(); }, { capture: true, passive: true })
+  );
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+  });
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+    $("iosSoundHint").classList.remove("hidden");
+  function updateAudioState() {
+    const el = $("audioState");
+    if (!el) return;
+    const blocked = ctx && ctx.state !== "running";
+    el.classList.toggle("hidden", !blocked);
   }
   function tone(freq, start, dur, type = "sine", gain = 1) {
     const c = ensureCtx(), o = c.createOscillator(), g = c.createGain();
@@ -277,13 +319,13 @@
   });
   volInput.addEventListener("input", () => store.set("sonnette-vol", volInput.value));
   $("enable").addEventListener("click", async () => {
-    ensureCtx();
+    unlockAudio();
     $("enable").classList.add("hidden");
     updateInfo();
     await preloadAll();
     playFile(soundSel.value === "random" ? randomFile() : soundSel.value).then(markPlaying);
   });
-  $("test").addEventListener("click", () => playFile(randomFile()).then(markPlaying));
+  $("test").addEventListener("click", () => { unlockAudio(); playFile(randomFile()).then(markPlaying); });
 
   // ---------- Socket ----------
   const socket = io();
@@ -375,13 +417,19 @@
   let alertTimer = null, blink = null, unseen = 0;
   const baseTitle = document.title;
   function closeAlert() { $("alert").classList.remove("on"); }
-  $("alert").addEventListener("click", closeAlert);
+  // Si le son n'a pas pu être joué (audio en pause), toucher l'alerte le rejoue.
+  let missedSound;
+  $("alert").addEventListener("click", () => {
+    if (missedSound !== undefined) { unlockAudio(); playFile(missedSound); missedSound = undefined; }
+    closeAlert();
+  });
   function stopBlink() { clearInterval(blink); blink = null; unseen = 0; document.title = baseTitle; }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) stopBlink(); });
   window.addEventListener("focus", stopBlink);
 
   socket.on("ring", ({ at, name, total, burst, sound }) => {
     const file = soundForRing(sound);
+    missedSound = !ctx || ctx.state !== "running" ? file : undefined;
     playFile(file);
     // fichier ajouté depuis l'ouverture de la page : on rafraîchit la liste
     if (sound && !soundFiles.includes(sound)) loadSoundList();
