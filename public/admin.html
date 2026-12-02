@@ -238,12 +238,20 @@
   }
 
   let current = null; // son en cours, coupé si un autre arrive (pas de superposition)
+  const MAX_SOUND_S = 4;   // durée maximale d'un son (les plus longs sont coupés)
+  const FADE_S = 0.3;      // fondu de fin pour éviter une coupure sèche
   function playBuffer(buf) {
     const c = ensureCtx(), src = c.createBufferSource(), g = c.createGain();
-    g.gain.value = parseFloat(volInput.value);
+    const vol = parseFloat(volInput.value), t = c.currentTime;
+    g.gain.setValueAtTime(vol, t);
     src.buffer = buf; src.connect(g).connect(c.destination);
     if (current) try { current.stop(); } catch (e) {}
-    current = src; src.start();
+    current = src; src.start(t);
+    if (buf.duration > MAX_SOUND_S) {
+      g.gain.setValueAtTime(vol, t + MAX_SOUND_S - FADE_S);
+      g.gain.linearRampToValueAtTime(0, t + MAX_SOUND_S);
+      src.stop(t + MAX_SOUND_S);
+    }
   }
 
   // Joue un fichier précis ; absent ou illisible → ding-dong. Renvoie le fichier joué (ou null).
